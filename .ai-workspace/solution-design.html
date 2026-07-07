@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>方案设计文档 — 登录跳转主页功能</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f7fa; color: #333; line-height: 1.6; }
+
+  /* Header */
+  .header { background: linear-gradient(135deg, #1a73e8 0%, #0d47a1 100%); color: white; padding: 40px; }
+  .header h1 { font-size: 2rem; margin-bottom: 8px; }
+  .header .meta { display: flex; gap: 20px; flex-wrap: wrap; margin-top: 12px; font-size: 0.9rem; opacity: 0.9; }
+  .header .meta span { background: rgba(255,255,255,0.2); padding: 4px 12px; border-radius: 20px; }
+
+  /* Stats */
+  .stats { display: flex; gap: 16px; flex-wrap: wrap; padding: 24px 40px; background: white; border-bottom: 1px solid #e0e0e0; }
+  .stat-card { flex: 1; min-width: 120px; text-align: center; padding: 16px; background: #f8f9ff; border-radius: 8px; border: 1px solid #e8eaff; }
+  .stat-card .num { font-size: 2rem; font-weight: 700; color: #1a73e8; }
+  .stat-card .label { font-size: 0.8rem; color: #666; margin-top: 4px; }
+
+  /* Layout */
+  .container { max-width: 1200px; margin: 0 auto; padding: 24px 40px; }
+
+  /* TOC */
+  .toc { background: white; border-radius: 8px; padding: 24px; margin-bottom: 24px; border: 1px solid #e0e0e0; }
+  .toc h2 { font-size: 1rem; color: #666; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 1px; }
+  .toc ol { padding-left: 20px; }
+  .toc li { margin: 6px 0; }
+  .toc a { color: #1a73e8; text-decoration: none; }
+  .toc a:hover { text-decoration: underline; }
+
+  /* Sections */
+  .section { background: white; border-radius: 8px; padding: 28px; margin-bottom: 24px; border: 1px solid #e0e0e0; }
+  .section h2 { font-size: 1.4rem; color: #1a73e8; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 2px solid #e8f0fe; }
+  .section h3 { font-size: 1.1rem; color: #333; margin: 20px 0 12px; }
+
+  /* Tables */
+  table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 0.9rem; }
+  th { background: #f0f4ff; color: #333; font-weight: 600; padding: 10px 14px; text-align: left; border: 1px solid #dde; }
+  td { padding: 9px 14px; border: 1px solid #e0e0e0; vertical-align: top; }
+  tr:nth-child(even) td { background: #fafbff; }
+  tr:hover td { background: #f0f4ff; }
+
+  /* Tags */
+  .tag { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 0.78rem; font-weight: 600; }
+  .tag-p1 { background: #fce8e6; color: #c62828; }
+  .tag-p2 { background: #fff3e0; color: #e65100; }
+  .tag-p3 { background: #e8f5e9; color: #2e7d32; }
+  .tag-p4 { background: #e3f2fd; color: #1565c0; }
+  .tag-p5 { background: #f3e5f5; color: #6a1b9a; }
+  .tag-new { background: #e8f5e9; color: #2e7d32; }
+  .tag-high { background: #fce8e6; color: #c62828; }
+  .tag-mid { background: #fff3e0; color: #e65100; }
+  .tag-low { background: #e8f5e9; color: #2e7d32; }
+  .tag-backend { background: #e3f2fd; color: #1565c0; }
+  .tag-frontend { background: #f3e5f5; color: #6a1b9a; }
+
+  /* Code */
+  pre { background: #1e1e2e; color: #cdd6f4; padding: 20px; border-radius: 8px; overflow-x: auto; font-family: 'Consolas', 'Monaco', monospace; font-size: 0.85rem; line-height: 1.5; margin: 12px 0; }
+  code { font-family: 'Consolas', 'Monaco', monospace; font-size: 0.85em; background: #f0f0f0; padding: 2px 6px; border-radius: 3px; }
+
+  /* Score table */
+  .score-table th { background: #1a73e8; color: white; }
+  .score-winner td { background: #e8f5e9 !important; font-weight: 600; }
+
+  /* AC items */
+  .ac-item { background: #f8f9ff; border-left: 4px solid #1a73e8; padding: 12px 16px; margin: 8px 0; border-radius: 0 6px 6px 0; }
+  .ac-item .ac-id { font-weight: 700; color: #1a73e8; font-size: 0.85rem; }
+
+  /* Task cards */
+  .task-card { border: 1px solid #e0e0e0; border-radius: 8px; padding: 16px; margin: 12px 0; }
+  .task-card h4 { color: #1a73e8; margin-bottom: 8px; }
+  .task-brief { background: #f8f9ff; padding: 12px; border-radius: 6px; font-size: 0.88rem; margin-top: 8px; }
+
+  /* Flow */
+  .flow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+  .flow-step { background: #1a73e8; color: white; padding: 8px 16px; border-radius: 6px; font-size: 0.9rem; }
+  .flow-arrow { color: #1a73e8; font-size: 1.4rem; }
+
+  @media print {
+    body { background: white; }
+    .container { padding: 0; }
+    .section { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🔐 登录跳转主页功能</h1>
+  <p>基于 Spring Boot + Vue3 + JWT 的完整登录认证方案</p>
+  <div class="meta">
+    <span>优先级: P1</span>
+    <span>状态: approved</span>
+    <span>版本: v1.0</span>
+    <span>创建: 2026-07-06</span>
+    <span>技术栈: Spring Boot 3.x / Vue3 / MySQL / JWT</span>
+  </div>
+</div>
+
+<div class="stats">
+  <div class="stat-card"><div class="num">21</div><div class="label">改动文件数</div></div>
+  <div class="stat-card"><div class="num">5</div><div class="label">开发任务数</div></div>
+  <div class="stat-card"><div class="num">16</div><div class="label">测试用例数</div></div>
+  <div class="stat-card"><div class="num">5</div><div class="label">风险项数</div></div>
+  <div class="stat-card"><div class="num">3</div><div class="label">接口数</div></div>
+  <div class="stat-card"><div class="num">2</div><div class="label">关键决策点</div></div>
+</div>
+
+<div class="container">
+
+  <div class="toc">
+    <h2>目录</h2>
+    <ol>
+      <li><a href="#s1">需求概览</a></li>
+      <li><a href="#s2">现状分析</a></li>
+      <li><a href="#s3">方案决策</a></li>
+      <li><a href="#s4">核心改造代码</a></li>
+      <li><a href="#s5">接口契约</a></li>
+      <li><a href="#s6">验收标准与测试用例</a></li>
+      <li><a href="#s7">风险评估</a></li>
+      <li><a href="#s8">任务清单与文件变更</a></li>
+      <li><a href="#s9">构建部署与回滚</a></li>
+    </ol>
+  </div>
+
+  <!-- 1. 需求概览 -->
+  <div class="section" id="s1">
+    <h2>1. 需求概览</h2>
+
+    <h3>功能目标</h3>
+    <table>
+      <tr><th>ID</th><th>目标</th><th>说明</th></tr>
+      <tr><td><code>G-001</code></td><td>用户登录认证</td><td>用户输入用户名和密码，后端验证通过后返回 JWT Token，前端存储并跳转主页</td></tr>
+      <tr><td><code>G-002</code></td><td>前端路由守卫</td><td>检测 Token 存在性，未登录用户访问受保护路由时重定向至登录页</td></tr>
+      <tr><td><code>G-003</code></td><td>登出功能</td><td>用户主动退出，清除 Token，跳转至登录页</td></tr>
+    </table>
+
+    <h3>非功能性需求</h3>
+    <table>
+      <tr><th>ID</th><th>类型</th><th>描述</th><th>度量标准</th></tr>
+      <tr><td><code>NFR-001</code></td><td>安全性</td><td>JWT Token 过期时间合理，密码 BCrypt 加密</td><td>Token ≤ 2h；BCrypt strength=10</td></tr>
+      <tr><td><code>NFR-002</code></td><td>性能</td><td>登录接口响应时间</td><td>P99 &lt; 500ms</td></tr>
+      <tr><td><code>NFR-003</code></td><td>兼容性</td><td>支持主流浏览器</td><td>Chrome/Firefox/Edge 最新版</td></tr>
+      <tr><td><code>NFR-004</code></td><td>可用性</td><td>登录失败明确错误提示</td><td>不暴露系统内部信息</td></tr>
+    </table>
+
+    <h3>非目标</h3>
+    <ul style="padding-left:20px; color:#666; margin-top:8px;">
+      <li>第三方登录（OAuth2、微信等）</li>
+      <li>多因素认证（MFA/2FA）</li>
+      <li>用户注册 / 忘记密码</li>
+      <li>Refresh Token 机制</li>
+      <li>记住我（Remember Me）</li>
+    </ul>
+  </div>
+
+  <!-- 2. 现状分析 -->
+  <div class="section" id="s2">
+    <h2>2. 现状分析</h2>
+    <p style="color:#666; margin-bottom:16px;">全新项目，无历史代码。以下为目标架构调用链路：</p>
+
+    <h3>登录流程</h3>
+    <div class="flow">
+      <div class="flow-step">① 用户填写表单</div><div class="flow-arrow">→</div>
+      <div class="flow-step">② POST /api/auth/login</div><div class="flow-arrow">→</div>
+      <div class="flow-step">③ 验证用户名+密码</div><div class="flow-arrow">→</div>
+      <div class="flow-step">④ 生成 JWT Token</div><div class="flow-arrow">→</div>
+      <div class="flow-step">⑤ 前端存储 localStorage</div><div class="flow-arrow">→</div>
+      <div class="flow-step">⑥ router.push('/home')</div>
+    </div>
+
+    <h3>路由守卫流程</h3>
+    <div class="flow">
+      <div class="flow-step">访问受保护路由</div><div class="flow-arrow">→</div>
+      <div class="flow-step">beforeEach 检查 Token</div><div class="flow-arrow">→</div>
+      <div class="flow-step">有 Token → 放行</div>
+    </div>
+    <div class="flow" style="margin-top:4px;">
+      <div class="flow-step" style="background:#e53935;">无 Token</div><div class="flow-arrow">→</div>
+      <div class="flow-step" style="background:#e53935;">redirect /login</div>
+    </div>
+  </div>
+
+  <!-- 3. 方案决策 -->
+  <div class="section" id="s3">
+    <h2>3. 方案决策</h2>
+
+    <h3>DEC-001：JWT Token 签发方式</h3>
+    <table class="score-table">
+      <tr><th>维度</th><th>方案A：JJWT 库（纯 Java）</th><th>方案B：Spring Security OAuth2</th></tr>
+      <tr><td>确定性</td><td>⭐⭐⭐⭐⭐ (5)</td><td>⭐⭐⭐ (3)</td></tr>
+      <tr><td>可控性</td><td>⭐⭐⭐⭐⭐ (5)</td><td>⭐⭐⭐ (3)</td></tr>
+      <tr><td>可逆性</td><td>⭐⭐⭐⭐⭐ (5)</td><td>⭐⭐⭐ (3)</td></tr>
+      <tr><td>运维友好</td><td>⭐⭐⭐⭐ (4)</td><td>⭐⭐⭐ (3)</td></tr>
+      <tr><td>生态兼容</td><td>⭐⭐⭐⭐⭐ (5)</td><td>⭐⭐⭐⭐ (4)</td></tr>
+      <tr class="score-winner"><td><strong>总分</strong></td><td><strong>✅ 24/25 — 选定</strong></td><td>16/25</td></tr>
+    </table>
+    <p style="color:#2e7d32; margin-top:8px; font-size:0.9rem;">✅ 选定方案A：JJWT 轻量简单，全新项目无需 OAuth2 复杂配置，开发效率最高</p>
+
+    <h3>DEC-002：前端路由守卫实现方式</h3>
+    <table class="score-table">
+      <tr><th>维度</th><th>方案A：全局 beforeEach 守卫</th><th>方案B：路由 meta + 组件内守卫</th></tr>
+      <tr><td>确定性</td><td>⭐⭐⭐⭐⭐ (5)</td><td>⭐⭐⭐ (3)</td></tr>
+      <tr><td>可控性</td><td>⭐⭐⭐⭐⭐ (5)</td><td>⭐⭐⭐ (3)</td></tr>
+      <tr><td>可逆性</td><td>⭐⭐⭐⭐⭐ (5)</td><td>⭐⭐⭐⭐ (4)</td></tr>
+      <tr><td>运维友好</td><td>⭐⭐⭐⭐⭐ (5)</td><td>⭐⭐⭐ (3)</td></tr>
+      <tr><td>生态兼容</td><td>⭐⭐⭐⭐⭐ (5)</td><td>⭐⭐⭐⭐ (4)</td></tr>
+      <tr class="score-winner"><td><strong>总分</strong></td><td><strong>✅ 25/25 — 选定</strong></td><td>17/25</td></tr>
+    </table>
+    <p style="color:#2e7d32; margin-top:8px; font-size:0.9rem;">✅ 选定方案A：全局守卫集中管理权限逻辑，配合路由 meta.requiresAuth 清晰可维护</p>
+  </div>
+
+  <!-- 4. 核心改造代码 -->
+  <div class="section" id="s4">
+    <h2>4. 核心改造代码</h2>
+
+    <h3>后端：AuthController.java</h3>
+    <pre>@RestController
+@RequestMapping("/api/auth")
+public class AuthController {
+    @Autowired private AuthService authService;
+
+    @PostMapping("/login")
+    public ResponseEntity&lt;LoginResponse&gt; login(@RequestBody LoginRequest request) {
+        LoginResponse response = authService.login(request);
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity&lt;Void&gt; logout() {
+        // 前端清除 Token，后端记录日志即可
+        return ResponseEntity.ok().build();
+    }
+}</pre>
+
+    <h3>后端：JwtUtil.java</h3>
+    <pre>@Component
+public class JwtUtil {
+    @Value("${jwt.secret}") private String secret;
+    @Value("${jwt.expiration}") private long expiration; // 7200 秒
+
+    public String generateToken(User user) {
+        return Jwts.builder()
+            .setSubject(user.getUsername())
+            .claim("userId", user.getId())
+            .setIssuedAt(new Date())
+            .setExpiration(new Date(System.currentTimeMillis() + expiration * 1000))
+            .signWith(SignatureAlgorithm.HS256, secret)
+            .compact();
+    }
+
+    public Claims validateToken(String token) {
+        return Jwts.parser().setSigningKey(secret)
+            .parseClaimsJws(token).getBody();
+    }
+}</pre>
+
+    <h3>前端：router/index.js — 路由守卫</h3>
+    <pre>import { createRouter, createWebHistory } from 'vue-router'
+
+const routes = [
+  { path: '/login', component: () => import('@/views/LoginView.vue') },
+  { path: '/home',  component: () => import('@/views/HomeView.vue'), meta: { requiresAuth: true } },
+  { path: '/',      redirect: '/home' }
+]
+
+const router = createRouter({ history: createWebHistory(), routes })
+
+router.beforeEach((to, from, next) => {
+  const token = localStorage.getItem('token')
+  if (to.meta.requiresAuth && !token) {
+    next('/login')
+  } else {
+    next()
+  }
+})
+
+export default router</pre>
+
+    <h3>前端：stores/auth.js — Pinia 状态管理</h3>
+    <pre>import { defineStore } from 'pinia'
+import { login as loginApi } from '@/api/auth'
+
+export const useAuthStore = defineStore('auth', {
+  state: () => ({
+    token: localStorage.getItem('token') || null,
+    username: localStorage.getItem('username') || null
+  }),
+  actions: {
+    async login(username, password) {
+      const res = await loginApi({ username, password })
+      this.token = res.token
+      this.username = res.username
+      localStorage.setItem('token', res.token)
+      localStorage.setItem('username', res.username)
+    },
+    logout() {
+      this.token = null
+      this.username = null
+      localStorage.removeItem('token')
+      localStorage.removeItem('username')
+    }
+  }
+})</pre>
+  </div>
+
+  <!-- 5. 接口契约 -->
+  <div class="section" id="s5">
+    <h2>5. 接口契约</h2>
+
+    <h3>API-001：POST /api/auth/login</h3>
+    <table>
+      <tr><th>字段</th><th>内容</th></tr>
+      <tr><td>入参</td><td><code>{ username: string(必填,2-50), password: string(必填,6-100) }</code></td></tr>
+      <tr><td>出参（成功）</td><td><code>{ token: string, username: string, expiresIn: 7200 }</code></td></tr>
+      <tr><td>错误码</td><td>401: 用户名或密码错误 | 400: 参数校验失败 | 500: 服务器内部错误</td></tr>
+      <tr><td>幂等性</td><td>非幂等，每次调用生成新 Token</td></tr>
+    </table>
+
+    <h3>API-002：POST /api/auth/logout</h3>
+    <table>
+      <tr><th>字段</th><th>内容</th></tr>
+      <tr><td>入参</td><td>无（需 Authorization: Bearer {token}）</td></tr>
+      <tr><td>出参</td><td>200 OK（前端负责清除本地 Token）</td></tr>
+      <tr><td>错误码</td><td>401: Token 无效或已过期</td></tr>
+    </table>
+
+    <h3>API-003：GET /api/user/profile（受保护接口示例）</h3>
+    <table>
+      <tr><th>字段</th><th>内容</th></tr>
+      <tr><td>入参</td><td>Authorization: Bearer {token}</td></tr>
+      <tr><td>出参</td><td><code>{ userId: long, username: string, createdAt: datetime }</code></td></tr>
+      <tr><td>错误码</td><td>401: Token 无效 | 403: 权限不足</td></tr>
+    </table>
+  </div>
+
+  <!-- 6. 验收标准与测试用例 -->
+  <div class="section" id="s6">
+    <h2>6. 验收标准与测试用例</h2>
+
+    <h3>验收标准（AC）</h3>
+    <div class="ac-item"><div class="ac-id">AC-001（关联 G-001）</div>Given 用户在登录页输入正确的用户名和密码，When 点击登录按钮，Then 跳转至主页并显示用户名</div>
+    <div class="ac-item"><div class="ac-id">AC-002（关联 G-001）</div>Given 用户输入错误的用户名或密码，When 点击登录按钮，Then 显示"用户名或密码错误"提示，停留在登录页</div>
+    <div class="ac-item"><div class="ac-id">AC-003（关联 G-002）</div>Given 用户未登录，When 直接访问 /home，Then 自动重定向至 /login</div>
+    <div class="ac-item"><div class="ac-id">AC-004（关联 G-002）</div>Given 用户已登录，When 访问 /login，Then 可正常访问（不强制跳转）</div>
+    <div class="ac-item"><div class="ac-id">AC-005（关联 G-003）</div>Given 用户已登录，When 点击登出按钮，Then 清除 Token，跳转至登录页</div>
+    <div class="ac-item"><div class="ac-id">AC-006（关联 NFR-001）</div>Given Token 过期（2小时后），When 访问受保护接口，Then 返回 401，前端跳转至登录页</div>
+
+    <h3>测试用例（节选）</h3>
+    <table>
+      <tr><th>ID</th><th>标题</th><th>优先级</th><th>类型</th><th>反向</th></tr>
+      <tr><td>TC-AUTH-0001</td><td>正确账号密码登录成功并跳转主页 (自动化)</td><td><span class="tag tag-p1">P1</span></td><td>功能</td><td>否</td></tr>
+      <tr><td>TC-AUTH-0002</td><td>错误密码登录失败显示错误提示 (自动化)</td><td><span class="tag tag-p3">P3</span></td><td>功能</td><td>是</td></tr>
+      <tr><td>TC-AUTH-0003</td><td>不存在的用户名登录返回401</td><td><span class="tag tag-p3">P3</span></td><td>功能</td><td>是</td></tr>
+      <tr><td>TC-AUTH-0004</td><td>空用户名提交表单校验失败</td><td><span class="tag tag-p3">P3</span></td><td>功能</td><td>是</td></tr>
+      <tr><td>TC-AUTH-0005</td><td>SQL注入攻击被拦截 (自动化)</td><td><span class="tag tag-p2">P2</span></td><td>安全性</td><td>是</td></tr>
+      <tr><td>TC-AUTH-0006</td><td>有效Token访问受保护接口成功</td><td><span class="tag tag-p1">P1</span></td><td>功能</td><td>否</td></tr>
+      <tr><td>TC-AUTH-0007</td><td>无Token访问受保护接口返回401</td><td><span class="tag tag-p2">P2</span></td><td>功能</td><td>是</td></tr>
+      <tr><td>TC-AUTH-0008</td><td>过期Token访问受保护接口返回401</td><td><span class="tag tag-p3">P3</span></td><td>功能</td><td>是</td></tr>
+      <tr><td>TC-AUTH-0009</td><td>未登录直接访问主页重定向至登录页 (自动化)</td><td><span class="tag tag-p1">P1</span></td><td>功能</td><td>否</td></tr>
+      <tr><td>TC-AUTH-0010</td><td>已登录访问登录页可正常访问</td><td><span class="tag tag-p2">P2</span></td><td>功能</td><td>否</td></tr>
+      <tr><td>TC-AUTH-0011</td><td>登录成功后LocalStorage存储Token</td><td><span class="tag tag-p2">P2</span></td><td>功能</td><td>否</td></tr>
+      <tr><td>TC-AUTH-0012</td><td>登出后LocalStorage清除Token并跳转登录页 (自动化)</td><td><span class="tag tag-p1">P1</span></td><td>功能</td><td>否</td></tr>
+      <tr><td>TC-AUTH-0013</td><td>并发100次登录请求响应时间P99小于500ms</td><td><span class="tag tag-p2">P2</span></td><td>稳定性</td><td>否</td></tr>
+      <tr><td>TC-AUTH-0014</td><td>XSS攻击脚本注入登录表单被转义</td><td><span class="tag tag-p2">P2</span></td><td>安全性</td><td>是</td></tr>
+      <tr><td>TC-AUTH-0015</td><td>Chrome/Firefox/Edge登录功能兼容性验证</td><td><span class="tag tag-p4">P4</span></td><td>兼容性</td><td>否</td></tr>
+      <tr><td>TC-AUTH-0016</td><td>数据库密码字段存储为BCrypt哈希值</td><td><span class="tag tag-p2">P2</span></td><td>安全性</td><td>否</td></tr>
+    </table>
+  </div>
+
+  <!-- 7. 风险评估 -->
+  <div class="section" id="s7">
+    <h2>7. 风险评估</h2>
+    <table>
+      <tr><th>ID</th><th>风险描述</th><th>概率</th><th>影响</th><th>缓解措施</th><th>Owner</th></tr>
+      <tr><td>R-001</td><td>JWT Secret 泄露导致 Token 伪造</td><td><span class="tag tag-low">低</span></td><td><span class="tag tag-high">高</span></td><td>Secret 存环境变量，不硬编码；定期轮换</td><td>后端开发</td></tr>
+      <tr><td>R-002</td><td>localStorage Token 被 XSS 窃取</td><td><span class="tag tag-mid">中</span></td><td><span class="tag tag-high">高</span></td><td>后端设置 CSP 响应头；前端输入严格转义</td><td>前后端</td></tr>
+      <tr><td>R-003</td><td>Token 过期用户操作中途失效</td><td><span class="tag tag-mid">中</span></td><td><span class="tag tag-mid">中</span></td><td>前端请求拦截器检测 401 自动跳转登录页并提示</td><td>前端开发</td></tr>
+      <tr><td>R-004</td><td>数据库连接配置错误导致启动失败</td><td><span class="tag tag-low">低</span></td><td><span class="tag tag-high">高</span></td><td>初始化阶段验证 DB 连通性；README 明确配置说明</td><td>开发者</td></tr>
+      <tr><td>R-005</td><td>密码明文传输被截获</td><td><span class="tag tag-low">低</span></td><td><span class="tag tag-high">高</span></td><td>生产环境强制 HTTPS；开发环境至少使用 localhost</td><td>运维/开发</td></tr>
+    </table>
+  </div>
+
+  <!-- 8. 任务清单与文件变更 -->
+  <div class="section" id="s8">
+    <h2>8. 任务清单与文件变更</h2>
+
+    <div class="task-card">
+      <h4>TASK-001：初始化项目脚手架与数据库</h4>
+      <table><tr><th>依赖</th><th>API Ref</th><th>Test Ref</th><th>Risk Ref</th></tr>
+      <tr><td>无</td><td>无</td><td>TC-AUTH-0001</td><td>R-001</td></tr></table>
+      <div class="task-brief">创建 Spring Boot 3.x 项目（依赖：web/security/jpa/jjwt/lombok）+ Vue3 项目（vue-router/pinia/axios）+ MySQL 初始化 init.sql</div>
+    </div>
+
+    <div class="task-card">
+      <h4>TASK-002：后端登录接口开发</h4>
+      <table><tr><th>依赖</th><th>API Ref</th><th>Test Ref</th><th>Risk Ref</th></tr>
+      <tr><td>TASK-001</td><td>API-001</td><td>TC-AUTH-0001~0005</td><td>R-002, R-003</td></tr></table>
+      <div class="task-brief">实现 AuthController + AuthService + JwtUtil + User Entity + UserRepository + LoginRequest/Response DTO</div>
+    </div>
+
+    <div class="task-card">
+      <h4>TASK-003：后端 JWT 过滤器与安全配置</h4>
+      <table><tr><th>依赖</th><th>API Ref</th><th>Test Ref</th><th>Risk Ref</th></tr>
+      <tr><td>TASK-002</td><td>API-003</td><td>TC-AUTH-0006~0008</td><td>R-002</td></tr></table>
+      <div class="task-brief">实现 SecurityConfig（放行/api/auth/login，禁用CSRF，CORS配置）+ JwtAuthFilter（OncePerRequestFilter）</div>
+    </div>
+
+    <div class="task-card">
+      <h4>TASK-004：前端登录页与主页开发</h4>
+      <table><tr><th>依赖</th><th>API Ref</th><th>Test Ref</th><th>Risk Ref</th></tr>
+      <tr><td>TASK-001</td><td>API-001</td><td>TC-AUTH-0009~0012</td><td>R-004</td></tr></table>
+      <div class="task-brief">实现 LoginView.vue + HomeView.vue + api/auth.js + vite.config.js（/api 代理至 localhost:8080）</div>
+    </div>
+
+    <div class="task-card">
+      <h4>TASK-005：前端路由守卫与状态管理</h4>
+      <table><tr><th>依赖</th><th>API Ref</th><th>Test Ref</th><th>Risk Ref</th></tr>
+      <tr><td>TASK-004</td><td>无</td><td>TC-AUTH-0013~0016</td><td>R-004</td></tr></table>
+      <div class="task-brief">实现 router/index.js（全局 beforeEach 守卫）+ stores/auth.js（Pinia）+ utils/request.js（axios 拦截器，401 自动跳转）</div>
+    </div>
+
+    <h3 style="margin-top:20px;">文件变更清单（21 个文件，全部新增）</h3>
+    <table>
+      <tr><th>分类</th><th>文件路径</th><th>类型</th><th>关联任务</th></tr>
+      <tr><td><span class="tag tag-backend">后端</span></td><td>backend/pom.xml</td><td><span class="tag tag-new">新增</span></td><td>TASK-001</td></tr>
+      <tr><td><span class="tag tag-backend">后端</span></td><td>backend/src/main/resources/application.yml</td><td><span class="tag tag-new">新增</span></td><td>TASK-001</td></tr>
+      <tr><td><span class="tag tag-backend">后端</span></td><td>backend/src/main/resources/db/init.sql</td><td><span class="tag tag-new">新增</span></td><td>TASK-001</td></tr>
+      <tr><td><span class="tag tag-backend">后端</span></td><td>backend/.../entity/User.java</td><td><span class="tag tag-new">新增</span></td><td>TASK-002</td></tr>
+      <tr><td><span class="tag tag-backend">后端</span></td><td>backend/.../repository/UserRepository.java</td><td><span class="tag tag-new">新增</span></td><td>TASK-002</td></tr>
+      <tr><td><span class="tag tag-backend">后端</span></td><td>backend/.../dto/LoginRequest.java</td><td><span class="tag tag-new">新增</span></td><td>TASK-002</td></tr>
+      <tr><td><span class="tag tag-backend">后端</span></td><td>backend/.../dto/LoginResponse.java</td><td><span class="tag tag-new">新增</span></td><td>TASK-002</td></tr>
+      <tr><td><span class="tag tag-backend">后端</span></td><td>backend/.../util/JwtUtil.java</td><td><span class="tag tag-new">新增</span></td><td>TASK-002</td></tr>
+      <tr><td><span class="tag tag-backend">后端</span></td><td>backend/.../service/AuthService.java</td><td><span class="tag tag-new">新增</span></td><td>TASK-002</td></tr>
+      <tr><td><span class="tag tag-backend">后端</span></td><td>backend/.../controller/AuthController.java</td><td><span class="tag tag-new">新增</span></td><td>TASK-002</td></tr>
+      <tr><td><span class="tag tag-backend">后端</span></td><td>backend/.../config/SecurityConfig.java</td><td><span class="tag tag-new">新增</span></td><td>TASK-003</td></tr>
+      <tr><td><span class="tag tag-backend">后端</span></td><td>backend/.../filter/JwtAuthFilter.java</td><td><span class="tag tag-new">新增</span></td><td>TASK-003</td></tr>
+      <tr><td><span class="tag tag-frontend">前端</span></td><td>frontend/package.json</td><td><span class="tag tag-new">新增</span></td><td>TASK-004</td></tr>
+      <tr><td><span class="tag tag-frontend">前端</span></td><td>frontend/vite.config.js</td><td><span class="tag tag-new">新增</span></td><td>TASK-004</td></tr>
+      <tr><td><span class="tag tag-frontend">前端</span></td><td>frontend/src/App.vue</td><td><span class="tag tag-new">新增</span></td><td>TASK-004</td></tr>
+      <tr><td><span class="tag tag-frontend">前端</span></td><td>frontend/src/views/LoginView.vue</td><td><span class="tag tag-new">新增</span></td><td>TASK-004</td></tr>
+      <tr><td><span class="tag tag-frontend">前端</span></td><td>frontend/src/views/HomeView.vue</td><td><span class="tag tag-new">新增</span></td><td>TASK-004</td></tr>
+      <tr><td><span class="tag tag-frontend">前端</span></td><td>frontend/src/api/auth.js</td><td><span class="tag tag-new">新增</span></td><td>TASK-004</td></tr>
+      <tr><td><span class="tag tag-frontend">前端</span></td><td>frontend/src/router/index.js</td><td><span class="tag tag-new">新增</span></td><td>TASK-005</td></tr>
+      <tr><td><span class="tag tag-frontend">前端</span></td><td>frontend/src/stores/auth.js</td><td><span class="tag tag-new">新增</span></td><td>TASK-005</td></tr>
+      <tr><td><span class="tag tag-frontend">前端</span></td><td>frontend/src/utils/request.js</td><td><span class="tag tag-new">新增</span></td><td>TASK-005</td></tr>
+    </table>
+  </div>
+
+  <!-- 9. 构建部署与回滚 -->
+  <div class="section" id="s9">
+    <h2>9. 构建部署与回滚</h2>
+
+    <h3>构建部署顺序</h3>
+    <div class="flow">
+      <div class="flow-step">批次1：MySQL 启动 + init.sql</div><div class="flow-arrow">→</div>
+      <div class="flow-step">批次2：Spring Boot 后端 (mvn spring-boot:run :8080)</div><div class="flow-arrow">→</div>
+      <div class="flow-step">批次3：Vue3 前端 (npm run dev :5173)</div>
+    </div>
+
+    <h3>回滚策略</h3>
+    <table>
+      <tr><th>类型</th><th>方法</th></tr>
+      <tr><td>代码回滚</td><td><code>git revert HEAD</code> 或直接删除目录重建</td></tr>
+      <tr><td>数据回滚</td><td><code>DROP DATABASE login_demo;</code></td></tr>
+      <tr><td>前端降级</td><td>vite.config.js proxy 指向 mock server 绕过后端</td></tr>
+      <tr><td>后端降级</td><td>SecurityConfig 临时注释 JWT 过滤器进行调试</td></tr>
+    </table>
+
+    <h3>追溯矩阵（覆盖率 100%）</h3>
+    <table>
+      <tr><th>G</th><th>NFR</th><th>DEC</th><th>API</th><th>AC</th><th>TC</th><th>TASK</th></tr>
+      <tr><td>G-001</td><td>NFR-001, NFR-002</td><td>DEC-001</td><td>API-001</td><td>AC-001, AC-002</td><td>TC-0001~0005</td><td>TASK-001, TASK-002</td></tr>
+      <tr><td>G-001</td><td>NFR-001</td><td>DEC-001</td><td>API-003</td><td>AC-006</td><td>TC-0006~0008</td><td>TASK-003</td></tr>
+      <tr><td>G-002</td><td>NFR-003</td><td>DEC-002</td><td>—</td><td>AC-003, AC-004</td><td>TC-0009~0012</td><td>TASK-004, TASK-005</td></tr>
+      <tr><td>G-003</td><td>NFR-004</td><td>DEC-002</td><td>API-002</td><td>AC-005</td><td>TC-0012</td><td>TASK-004, TASK-005</td></tr>
+    </table>
+  </div>
+
+</div>
+</body>
+</html>
